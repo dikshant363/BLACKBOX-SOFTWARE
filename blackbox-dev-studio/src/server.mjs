@@ -21,9 +21,9 @@ const TASKS = [
   { phase: "Phase 3", title: "Native Kotlin Android Scaffold", status: "DONE", note: "blackbox-android/ created (Kotlin 2.0.21 + Compose BOM 2024.12.01 + MockBlackboxDevice)" },
   { phase: "Phase 4", title: "AI Coding Assistant Panel", status: "DONE", note: "Offline code explainer, security/hygiene reviewer & build-error diagnoser (zero files auto-edited!)" },
   { phase: "Phase 5", title: "Android Screens & Repository Layer", status: "DONE", note: "RecordingDetail (Play/Transcript/Summary/GPS), Emergency log, filters, rename/delete dialogs & 9 JUnit4 tests" },
-  { phase: "Phase 6", title: "BLE Protocol & Mock Peripheral", status: "NEXT", note: "Provisional UUIDs matching docs/ble-protocol/ + test harness" },
-  { phase: "Phase 7", title: "Cloud APK Build (GitHub Actions)", status: "NEXT", note: ".github/workflows/android-build.yml ready — ZERO local installs required! Push to run." },
-  { phase: "Phase 8", title: "Safe GitHub Commit/Push Workflow", status: "PENDING", note: "Fix placeholder email, review diffs, push dev branch (no force-push)" },
+  { phase: "Phase 6", title: "BLE Protocol & Mock Peripheral", status: "DONE", note: "Provisional v0.1.0 UUIDs, chunk resume, dup guard, SHA-256 E402, MockBlePeripheral & 6 new JUnit4 tests" },
+  { phase: "Phase 7", title: "Cloud APK Build (GitHub Actions)", status: "DONE", note: "Verified green runs 51026594050 (4m28s) & 51028294723 (2m25s) — zero local installs!" },
+  { phase: "Phase 8", title: "Safe GitHub Commit/Push Workflow", status: "NEXT", note: "dev/studio-foundation live on GitHub; add Studio UI CI status & PR helpers" },
   { phase: "Phase 9", title: "Final Quality & Release Prep", status: "PENDING", note: "Separate verification of Mac tool & native Android app" },
 ];
 

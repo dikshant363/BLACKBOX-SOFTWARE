@@ -17,14 +17,16 @@ Genuine **native Android application** built in **Kotlin + Jetpack Compose + Mat
 - `core/database/RecordingRepository.kt` — `RecordingRepository` contract + `InMemoryRecordingRepository` (ready to swap to Room SQLite later)
 - `core/designsystem/Theme.kt` — Original dark charcoal Material 3 theme
 - `core/bluetooth/DeviceClient.kt` — Hardware interface + `MockBlackboxDevice` (`isSimulated = true` always!)
+- `core/bluetooth/BleProtocol.kt` — **PROVISIONAL** `v0.1.0` UUIDs, error codes `E000–E901`, `isProtocolCompatible`, `ChunkedTransferAssembler` (resume + dup guard + SHA-256 `E402`)
+- `core/bluetooth/MockBlePeripheral.kt` — Virtual peripheral test harness with drop/duplicate/corrupt fault injection
 - `feature/home/HomeScreen.kt` — Dashboard (`SIMULATED` badge, battery, free storage, connect/record/highlight, emergency link)
-- `feature/device/DeviceScreen.kt` — Edition toggle (`Standard` vs `GPS`), connect/disconnect
+- `feature/device/DeviceScreen.kt` — Edition toggle (`Standard` vs `GPS`), connect/disconnect + **Interactive BLE Transfer Harness**
 - `feature/recordings/RecordingsScreen.kt` — Demo library, All/Favorites/GPS chips & offline transcript search
 - `feature/player/RecordingDetailScreen.kt` — `PLAY` scrubber + speed + highlight jump, `TRANSCRIPT`, `SUMMARY` (`NOT CONFIGURED` vs demo preview), `GPS` (`FIX`/`NO FIX`), rename/favorite/confirmed delete
 - `feature/emergency/EmergencyScreen.kt` — Honest simulated history (no SMS/cellular SOS sent!)
 - `feature/notes/NotesScreen.kt` — Honest `NOT CONFIGURED` AI notes screen
 - `feature/settings/SettingsScreen.kt` — `Mock` vs `Real BLE`, AI summary preview mode, GPS hidden on Standard, privacy defaults
 - `navigation/BlackboxNavHost.kt` — 4-tab Material 3 bottom navigation + Device, Emergency & `recording/{id}` routes
-- `test/.../` — **9 JUnit4 unit tests** (`MockBlackboxDeviceTest` + `RecordingRepositoryTest`)
+- `test/.../` — **15 JUnit4 unit tests** (`MockBlackboxDeviceTest` + `RecordingRepositoryTest` + `BleProtocolTest`)
 
 See `ANDROID_SETUP.md` for how to install Android Studio & run your first real build!
