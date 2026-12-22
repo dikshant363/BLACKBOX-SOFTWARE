@@ -3,13 +3,14 @@ const TITLES = {
   env: ["Environment Diagnostics", "Real live checks — zero hardcoded results or automatic installs"],
   files: ["Workspace Files", "Strictly sandboxed inside BLACKBOX-WORKSPACE (secrets & .git blocked)"],
   assistant: ["AI Development Assistant", "Offline local code explainer, security scanner & build-error diagnoser (External LLM: NOT CONFIGURED)"],
-  git: ["Git & GitHub Status", "Read-only Phase 4 inspection + GitHub Actions cloud APK CI guide"],
+  git: ["Git & GitHub Status", "Read-only inspection + GitHub Actions cloud APK CI guide"],
+  ci: ["Cloud Builds (GitHub Actions)", "Live run history, JUnit tests, Lint, Debug APK & Unsigned Release AAB"],
   runner: ["Safe Command Runner", "Strictly allowlisted local commands only — arbitrary shell injection blocked"],
   tasks: ["Development Tasks", "Add-On Master Prompt Phases 0–9 tracker"],
   roadmap: ["Upcoming Studio Modules", "Honest status for AI Assistant, BLE Sim & Android Gradle Builds"],
 };
 
-let state = { env: null, git: null, diff: null, files: null, tasks: null, cmds: null, curFile: null, aiFile: "blackbox-android/app/src/main/java/com/blackbox/app/core/bluetooth/DeviceClient.kt", aiResult: null, diagInput: "", diagResult: null, view: "dashboard" };
+let state = { env: null, git: null, ci: null, diff: null, files: null, tasks: null, cmds: null, curFile: null, aiFile: "blackbox-android/app/src/main/java/com/blackbox/app/core/bluetooth/DeviceClient.kt", aiResult: null, diagInput: "", diagResult: null, view: "dashboard" };
 
 function esc(s) {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -30,15 +31,16 @@ async function api(url, opts) {
 }
 
 async function loadAll() {
-  const [env, git, diff, files, tasks, cmds] = await Promise.all([
+  const [env, git, ci, diff, files, tasks, cmds] = await Promise.all([
     api("/api/env"),
     api("/api/git"),
+    api("/api/ci"),
     api("/api/git/diff"),
     api("/api/files"),
     api("/api/tasks"),
     api("/api/commands"),
   ]);
-  Object.assign(state, { env, git, diff, files, tasks, cmds });
+  Object.assign(state, { env, git, ci, diff, files, tasks, cmds });
   renderAll();
 }
 
@@ -183,6 +185,29 @@ function renderGit() {
     '</div>';
 }
 
+function renderCi() {
+  const ci = state.ci || { ok: false, runs: [], note: "Not loaded" };
+  const rows = ci.runs.length
+    ? ci.runs.map((r) => {
+        const cls = r.conclusion === "success" ? "b-ok" : r.conclusion === "failure" ? "b-err" : "b-blue";
+        const lbl = r.status === "completed" ? r.conclusion.toUpperCase() : r.status.toUpperCase();
+        return '<div class="row"><div><strong>Run #' + esc(r.id) + ' · ' + esc(r.workflow) + '</strong>' +
+          '<div class="muted small">Branch: <code>' + esc(r.branch) + '</code> · Commit: <code>' + esc(r.sha) + '</code> · ' + esc((r.createdAt || "").replace("T", " ").slice(0, 19)) + 'Z</div>' +
+          '</div><div style="display:flex;align-items:center;gap:8px;"><span class="badge ' + cls + '">' + esc(lbl) + '</span>' +
+          '<a class="btn" style="text-decoration:none;" href="' + esc(r.url) + '" target="_blank" rel="noopener">Open Run</a></div></div>';
+      }).join("")
+    : '<p class="muted small">No CI runs fetched yet (' + esc(ci.note) + ').</p>';
+
+  document.getElementById("view-ci").innerHTML =
+    '<div class="grid-kpi">' +
+      '<div class="card"><div class="kpi-k">Local Gradle / SDK</div><div class="kpi-v" style="font-size:16px;color:var(--muted);">NOT INSTALLED</div><div class="muted small">Intentionally skipped</div></div>' +
+      '<div class="card"><div class="kpi-k">Cloud CI (GitHub)</div><div class="kpi-v" style="color:' + (ci.ok ? "var(--ok)" : "var(--warn)") + ';">' + (ci.ok ? "CONNECTED" : "OFFLINE") + '</div><div class="muted small">' + esc(ci.runs.length) + ' recent run(s)</div></div>' +
+      '<div class="card"><div class="kpi-k">Artifacts Built</div><div class="kpi-v" style="font-size:15px;">APK · AAB · QA</div><div class="muted small">Debug APK, Unsigned AAB, JUnit, Lint</div></div>' +
+    '</div>' +
+    '<div class="card"><h2>Recent GitHub Actions Runs</h2><p class="muted small" style="margin-bottom:10px;">' + esc(ci.note) + '</p>' + rows + '</div>' +
+    '<div class="card" style="margin-top:14px;"><h3>Release Signing Safety</h3><p class="muted small">The CI-built <code>app-release.aab</code> is <strong>UNSIGNED</strong>. Never commit <code>.jks</code> / <code>.keystore</code> files — add signing secrets ONLY inside GitHub Actions Secrets when ready for Play Store!</p></div>';
+}
+
 function renderRunner() {
   document.getElementById("view-runner").innerHTML =
     '<div class="cmd-grid">' +
@@ -230,6 +255,7 @@ function renderAll() {
   renderFiles();
   renderAssistant();
   renderGit();
+  renderCi();
   renderRunner();
   renderTasks();
   renderRoadmap();

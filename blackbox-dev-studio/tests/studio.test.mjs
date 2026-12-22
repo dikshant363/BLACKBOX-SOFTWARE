@@ -8,7 +8,7 @@ import { inspectEnvironment } from "../src/env-check.mjs";
 import { getGitOverview } from "../src/git-ops.mjs";
 import { createStudioServer } from "../src/server.mjs";
 import { explainAndReviewCode, diagnoseBuildError } from "../src/assistant.mjs";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WORKSPACE_ROOT = path.resolve(HERE, "../..");
@@ -85,6 +85,13 @@ test("AI assistant explains Kotlin, flags secrets, and diagnoses Java/SDK errors
   assert.ok(diag.hints.some((h) => /JDK 17|Java/i.test(h.title)));
 });
 
-test("GitHub Actions Android CI workflow exists for zero-local-install builds", () => {
-  assert.equal(existsSync(path.join(WORKSPACE_ROOT, ".github/workflows/android-build.yml")), true);
+test("GitHub Actions Android CI workflow exists with test, lint, APK & unsigned AAB", () => {
+  const wfPath = path.join(WORKSPACE_ROOT, ".github/workflows/android-build.yml");
+  assert.equal(existsSync(wfPath), true);
+  const yml = readFileSync(wfPath, "utf8");
+  assert.ok(yml.includes("testDebugUnitTest"));
+  assert.ok(yml.includes("lintDebug"));
+  assert.ok(yml.includes("assembleDebug"));
+  assert.ok(yml.includes("bundleRelease"));
+  assert.ok(yml.includes("blackbox-release-aab-unsigned"));
 });

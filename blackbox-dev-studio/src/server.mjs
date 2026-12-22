@@ -7,6 +7,7 @@ import { listWorkspaceTree, readWorkspaceFile } from "./fs-ops.mjs";
 import { getGitOverview, getGitDiff } from "./git-ops.mjs";
 import { ALLOWED_COMMANDS, getLogs, runAllowlistedCommand } from "./command-runner.mjs";
 import { analyzeWorkspaceFile, diagnoseBuildError } from "./assistant.mjs";
+import { getCloudCiRuns } from "./ci-ops.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const STUDIO_ROOT = path.resolve(HERE, "..");
@@ -22,7 +23,7 @@ const TASKS = [
   { phase: "Phase 4", title: "AI Coding Assistant Panel", status: "DONE", note: "Offline code explainer, security/hygiene reviewer & build-error diagnoser (zero files auto-edited!)" },
   { phase: "Phase 5", title: "Android Screens & Repository Layer", status: "DONE", note: "RecordingDetail (Play/Transcript/Summary/GPS), Emergency log, filters, rename/delete dialogs & 9 JUnit4 tests" },
   { phase: "Phase 6", title: "BLE Protocol & Mock Peripheral", status: "DONE", note: "Provisional v0.1.0 UUIDs, chunk resume, dup guard, SHA-256 E402, MockBlePeripheral & 6 new JUnit4 tests" },
-  { phase: "Phase 7", title: "Cloud APK Build (GitHub Actions)", status: "DONE", note: "Verified green runs 51026594050 (4m28s) & 51028294723 (2m25s) — zero local installs!" },
+  { phase: "Phase 7", title: "Cloud Build & Test Automation", status: "DONE", note: "GitHub Actions runs JUnit4 + Android Lint + Debug APK + Unsigned Release AAB + live Studio CI viewer!" },
   { phase: "Phase 8", title: "Safe GitHub Commit/Push Workflow", status: "NEXT", note: "dev/studio-foundation live on GitHub; add Studio UI CI status & PR helpers" },
   { phase: "Phase 9", title: "Final Quality & Release Prep", status: "PENDING", note: "Separate verification of Mac tool & native Android app" },
 ];
@@ -84,6 +85,9 @@ export function createStudioServer(workspaceRoot = WORKSPACE_ROOT) {
       }
       if (req.method === "GET" && p === "/api/git/diff") {
         return sendJson(res, 200, await getGitDiff(workspaceRoot));
+      }
+      if (req.method === "GET" && p === "/api/ci") {
+        return sendJson(res, 200, await getCloudCiRuns(8));
       }
       if (req.method === "GET" && p === "/api/files") {
         return sendJson(res, 200, { root: path.basename(workspaceRoot), tree: await listWorkspaceTree(workspaceRoot) });

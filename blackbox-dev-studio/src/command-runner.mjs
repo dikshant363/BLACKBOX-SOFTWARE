@@ -10,6 +10,7 @@ export const ALLOWED_COMMANDS = {
   "git-diff-stat": { label: "Git Diff Stat", desc: "Summary of changed lines", bin: "git", args: ["diff", "--stat"] },
   "node-version": { label: "Node Version", desc: "Confirm local Node runtime", bin: process.execPath, args: ["-v"] },
   "swift-version": { label: "Swift Version", desc: "Check macOS CLT Swift compiler", bin: "swift", args: ["--version"] },
+  "ci-runs": { label: "Cloud CI Runs", desc: "Fetch recent GitHub Actions build runs (read-only)", bin: "gh", args: ["run", "list", "--repo", "dikshant363/BLACKBOX-SOFTWARE", "--limit", "5"] },
   "studio-tests": { label: "Run Studio Tests", desc: "Execute blackbox-dev-studio unit/security tests", bin: process.execPath, args: ["--test", "tests/studio.test.mjs"], subDir: "blackbox-dev-studio" },
 };
 

@@ -1,4 +1,4 @@
-name: Android Build & Unit Tests (BLACKBOX)
+name: Android Build, Lint & Unit Tests (BLACKBOX)
 
 on:
   push:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build-android:
-    name: Test & Build Debug APK (No Local Install Required)
+    name: Lint, Test, Debug APK & Unsigned AAB
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -48,8 +48,14 @@ jobs:
       - name: Run JUnit4 unit tests
         run: gradle testDebugUnitTest --stacktrace
 
+      - name: Run Android Lint checks (debug)
+        run: gradle lintDebug --stacktrace
+
       - name: Build Debug APK
         run: gradle assembleDebug --stacktrace
+
+      - name: Build Unsigned Release AAB (no keystore committed!)
+        run: gradle bundleRelease --stacktrace
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
@@ -58,10 +64,25 @@ jobs:
           path: blackbox-android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
 
+      - name: Upload Unsigned Release AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: blackbox-release-aab-unsigned
+          path: blackbox-android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
       - name: Upload Unit Test Report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: blackbox-unit-test-report
           path: blackbox-android/app/build/reports/tests/testDebugUnitTest/
+          retention-days: 14
+
+      - name: Upload Android Lint Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blackbox-lint-report
+          path: blackbox-android/app/build/reports/lint-results-debug.html
           retention-days: 14
