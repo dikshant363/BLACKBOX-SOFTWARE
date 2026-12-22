@@ -1,5 +1,6 @@
 package com.blackbox.app.feature.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,7 +38,10 @@ fun HomeScreen(
     realModeSelected: Boolean,
     onConnectToggle: () -> Unit,
     onRecordToggle: () -> Unit,
+    onMarkHighlight: () -> Unit,
     onOpenDevice: () -> Unit,
+    onOpenEmergency: () -> Unit,
+    onOpenRecording: (String) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -69,7 +73,7 @@ fun HomeScreen(
                         Text(snapshot.edition.label, color = BbMuted, style = MaterialTheme.typography.bodySmall)
                     }
                     Text(
-                        text = snapshot.status.label + if (snapshot.isRecording) " · Recording" else "",
+                        text = snapshot.status.label + if (snapshot.isRecording) " · Recording (${snapshot.activeHighlights}★)" else "",
                         color = if (snapshot.status == ConnectionStatus.CONNECTED) BbSafe else BbMuted,
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -88,21 +92,32 @@ fun HomeScreen(
                         OutlinedButton(onClick = onRecordToggle, enabled = snapshot.status == ConnectionStatus.CONNECTED) {
                             Text(if (snapshot.isRecording) "Stop" else "Record")
                         }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (snapshot.isRecording) {
+                            OutlinedButton(onClick = onMarkHighlight, modifier = Modifier.weight(1f)) {
+                                Text("★ Mark Highlight")
+                            }
+                        }
                         OutlinedButton(onClick = onOpenDevice) { Text("Device") }
+                        OutlinedButton(onClick = onOpenEmergency) { Text("Emergency Log") }
                     }
                 }
             }
         }
 
         item {
-            Text("Recent Demo Recordings", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Recent Demo Recordings (tap to open)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
 
         items(recordings, key = { it.id }) { rec ->
-            Card(colors = CardDefaults.cardColors(containerColor = BbSurface), modifier = Modifier.fillMaxWidth()) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = BbSurface),
+                modifier = Modifier.fillMaxWidth().clickable { onOpenRecording(rec.id) },
+            ) {
                 Column(Modifier.padding(14.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(rec.title, fontWeight = FontWeight.SemiBold)
+                        Text((if (rec.isFavorite) "★ " else "") + rec.title, fontWeight = FontWeight.SemiBold)
                         Text(rec.durationLabel, color = BbMuted, style = MaterialTheme.typography.bodySmall)
                     }
                     Text(

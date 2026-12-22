@@ -13,15 +13,18 @@ Genuine **native Android application** built in **Kotlin + Jetpack Compose + Mat
 - **Coroutines:** `1.9.0` · **JUnit:** `4.13.2`
 
 ## Architecture (Package-Modular `:app` for Beginner Clarity)
-- `core/common/Models.kt` — `HardwareEdition`, `DeviceSnapshot`, `RecordingItem`, `HighlightMark`, `GpsSample`
+- `core/common/Models.kt` — `HardwareEdition`, `DeviceSnapshot`, `RecordingItem`, `TranscriptSegment`, `RecordingSummary`, `HighlightMark`, `GpsSample`, `EmergencyEvent`
+- `core/database/RecordingRepository.kt` — `RecordingRepository` contract + `InMemoryRecordingRepository` (ready to swap to Room SQLite later)
 - `core/designsystem/Theme.kt` — Original dark charcoal Material 3 theme
 - `core/bluetooth/DeviceClient.kt` — Hardware interface + `MockBlackboxDevice` (`isSimulated = true` always!)
-- `feature/home/HomeScreen.kt` — Dashboard (`SIMULATED` badge, battery, free storage, connect/record)
+- `feature/home/HomeScreen.kt` — Dashboard (`SIMULATED` badge, battery, free storage, connect/record/highlight, emergency link)
 - `feature/device/DeviceScreen.kt` — Edition toggle (`Standard` vs `GPS`), connect/disconnect
-- `feature/recordings/RecordingsScreen.kt` — Demo library & live search filter
+- `feature/recordings/RecordingsScreen.kt` — Demo library, All/Favorites/GPS chips & offline transcript search
+- `feature/player/RecordingDetailScreen.kt` — `PLAY` scrubber + speed + highlight jump, `TRANSCRIPT`, `SUMMARY` (`NOT CONFIGURED` vs demo preview), `GPS` (`FIX`/`NO FIX`), rename/favorite/confirmed delete
+- `feature/emergency/EmergencyScreen.kt` — Honest simulated history (no SMS/cellular SOS sent!)
 - `feature/notes/NotesScreen.kt` — Honest `NOT CONFIGURED` AI notes screen
-- `feature/settings/SettingsScreen.kt` — `Mock` vs `Real BLE` developer toggle, GPS hidden on Standard, privacy defaults
-- `navigation/BlackboxNavHost.kt` — 4-tab Material 3 bottom navigation + Device route
-- `test/.../MockBlackboxDeviceTest.kt` — 4 JUnit4 tests
+- `feature/settings/SettingsScreen.kt` — `Mock` vs `Real BLE`, AI summary preview mode, GPS hidden on Standard, privacy defaults
+- `navigation/BlackboxNavHost.kt` — 4-tab Material 3 bottom navigation + Device, Emergency & `recording/{id}` routes
+- `test/.../` — **9 JUnit4 unit tests** (`MockBlackboxDeviceTest` + `RecordingRepositoryTest`)
 
 See `ANDROID_SETUP.md` for how to install Android Studio & run your first real build!

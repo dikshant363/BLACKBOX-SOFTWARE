@@ -47,4 +47,17 @@ class MockBlackboxDeviceTest {
         dev.setEdition(HardwareEdition.GPS)
         assertTrue(dev.snapshot.value.edition.hasGps)
     }
+
+    @Test
+    fun highlightOnlyIncrementsWhileRecording() {
+        val dev = MockBlackboxDevice()
+        dev.markHighlight()
+        assertEquals(0, dev.snapshot.value.activeHighlights)
+
+        dev.connect()
+        dev.toggleRecording()
+        dev.markHighlight()
+        dev.markHighlight()
+        assertEquals(2, dev.snapshot.value.activeHighlights)
+    }
 }
