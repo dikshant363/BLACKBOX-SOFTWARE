@@ -1,0 +1,276 @@
+const TITLES = {
+  dashboard: ["Project Dashboard", "Live Mac diagnostics, safe workspace explorer & GitHub status for BLACKBOX-SOFTWARE"],
+  env: ["Environment Diagnostics", "Real live checks — zero hardcoded results or automatic installs"],
+  files: ["Workspace Files", "Strictly sandboxed inside BLACKBOX-WORKSPACE (secrets & .git blocked)"],
+  assistant: ["AI Development Assistant", "Offline local code explainer, security scanner & build-error diagnoser (External LLM: NOT CONFIGURED)"],
+  git: ["Git & GitHub Status", "Read-only Phase 4 inspection + GitHub Actions cloud APK CI guide"],
+  runner: ["Safe Command Runner", "Strictly allowlisted local commands only — arbitrary shell injection blocked"],
+  tasks: ["Development Tasks", "Add-On Master Prompt Phases 0–9 tracker"],
+  roadmap: ["Upcoming Studio Modules", "Honest status for AI Assistant, BLE Sim & Android Gradle Builds"],
+};
+
+let state = { env: null, git: null, diff: null, files: null, tasks: null, cmds: null, curFile: null, aiFile: "blackbox-android/app/src/main/java/com/blackbox/app/core/bluetooth/DeviceClient.kt", aiResult: null, diagInput: "", diagResult: null, view: "dashboard" };
+
+function esc(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function badgeCls(st) {
+  if (["INSTALLED", "DONE", "OK"].includes(st)) return "b-ok";
+  if (["PARTIAL", "OPTIONAL", "NEXT", "WARN"].includes(st)) return "b-blue";
+  if (["BROKEN", "INCOMPATIBLE", "BLOCKED"].includes(st)) return "b-err";
+  if (["MISSING"].includes(st)) return "b-warn";
+  return "b-muted";
+}
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+async function loadAll() {
+  const [env, git, diff, files, tasks, cmds] = await Promise.all([
+    api("/api/env"),
+    api("/api/git"),
+    api("/api/git/diff"),
+    api("/api/files"),
+    api("/api/tasks"),
+    api("/api/commands"),
+  ]);
+  Object.assign(state, { env, git, diff, files, tasks, cmds });
+  renderAll();
+}
+
+function renderDashboard() {
+  const e = state.env;
+  const g = state.git;
+  const blockersHtml = '<div class="banner-warn"><strong>Cloud Build Mode Active (Zero Local Installs):</strong> Local Android SDK is intentionally NOT installed on your Mac. Use <code>.github/workflows/android-build.yml</code> to compile <code>app-debug.apk</code> &amp; run JUnit tests in GitHub Actions!</div>';
+  document.getElementById("view-dashboard").innerHTML =
+    blockersHtml +
+    '<div class="grid-kpi">' +
+      '<div class="card"><div class="kpi-k">Mac Studio Runtime</div><div class="kpi-v" style="color:var(--ok);">LIVE</div><div class="muted small">Node ' + esc(processLabel(e)) + ' · 127.0.0.1</div></div>' +
+      '<div class="card"><div class="kpi-k">Android Build Ready</div><div class="kpi-v" style="color:' + (e.androidBuildReady ? "var(--ok)" : "var(--err)") + ';">' + (e.androidBuildReady ? "YES" : "NO") + '</div><div class="muted small">' + (e.androidBuildReady ? "JDK & SDK detected" : "JDK 17 + Android SDK missing") + '</div></div>' +
+      '<div class="card"><div class="kpi-k">Git Branch</div><div class="kpi-v" style="font-size:16px;">' + esc(g.branch || "uninitialized") + '</div><div class="muted small">' + g.files.length + ' changed/untracked files</div></div>' +
+      '<div class="card"><div class="kpi-k">Two Products</div><div class="kpi-v" style="font-size:16px;">SEPARATED</div><div class="muted small">dev-studio ≠ android</div></div>' +
+    '</div>' +
+    '<div class="two-col">' +
+      '<div class="card"><h3>Workspace Layout</h3>' +
+        '<div class="row"><span><code>blackbox-dev-studio/</code> · Mac tool</span><span class="badge b-ok">PHASE 2 LIVE</span></div>' +
+        '<div class="row"><span><code>blackbox-android/</code> · Native Kotlin app</span><span class="badge b-muted">PHASE 3 NEXT</span></div>' +
+        '<div class="row"><span><code>blackbox-device-firmware/</code> · ESP32</span><span class="badge b-muted">PLANNED</span></div>' +
+        '<div class="row"><span><code>docs/</code> · Shared specs &amp; guides</span><span class="badge b-blue">READY</span></div>' +
+      '</div>' +
+      '<div class="card"><h3>Git Safety Check</h3>' +
+        '<div class="row"><span>Remote origin</span><span class="badge b-blue">' + (g.remote ? "CONFIGURED" : "UNSET") + '</span></div>' +
+        '<div class="row"><span>Git email</span><span class="badge ' + (g.emailIsPlaceholder ? "b-warn" : "b-ok") + '">' + esc(g.email || "unset") + '</span></div>' +
+        '<div class="row"><span>Automatic pushes / force-push</span><span class="badge b-ok">DISABLED</span></div>' +
+        '<p class="muted small" style="margin-top:8px;">GitHub repo <code>dikshant363/BLACKBOX-SOFTWARE</code> was verified private &amp; empty. Zero pushes happen without your approval.</p>' +
+      '</div>' +
+    '</div>';
+}
+
+function processLabel(e) {
+  return (e.items.find((i) => i.name === "Node.js")?.value || "").replace(/^v/, "");
+}
+
+function renderEnv() {
+  document.getElementById("view-env").innerHTML =
+    '<div class="card"><h2>Live Mac &amp; Android Toolchain Report</h2>' +
+    '<p class="muted small" style="margin-bottom:10px;">Checked at ' + esc(state.env.checkedAt) + '</p>' +
+    state.env.items.map((it) =>
+      '<div class="row"><div><strong>' + esc(it.name) + '</strong> — <span>' + esc(it.value) + '</span>' +
+      '<div class="muted small">' + esc(it.detail) + (it.fix ? '<br>Fix: ' + esc(it.fix) : '') + '</div></div>' +
+      '<span class="badge ' + badgeCls(it.status) + '">' + esc(it.status) + '</span></div>'
+    ).join("") + '</div>';
+}
+
+function treeHtml(nodes, depth = 0) {
+  return nodes.map((n) => {
+    const pad = depth * 14;
+    if (n.type === "dir") {
+      return '<div class="tree-item muted" style="padding-left:' + (pad + 8) + 'px;">▸ ' + esc(n.name) + '/</div>' + treeHtml(n.children || [], depth + 1);
+    }
+    const sel = state.curFile?.path === n.path ? " sel" : "";
+    return '<div class="tree-item file' + sel + '" data-file="' + esc(n.path) + '" style="padding-left:' + (pad + 12) + 'px;">' + (n.blocked ? "🔒 " : "") + esc(n.name) + '</div>';
+  }).join("");
+}
+
+function renderFiles() {
+  const cf = state.curFile;
+  document.getElementById("view-files").innerHTML =
+    '<div class="file-layout">' +
+      '<div class="card"><h3>' + esc(state.files.root) + '/</h3><div style="margin-top:8px;">' + treeHtml(state.files.tree) + '</div></div>' +
+      '<div class="card"><h3>' + esc(cf ? cf.path : "Select a file to inspect") + '</h3>' +
+        (cf
+          ? (cf.error ? '<div class="banner-warn" style="margin-top:8px;">' + esc(cf.error) + '</div>'
+            : '<div class="muted small">' + cf.size + ' bytes (read-only viewer)</div><pre class="code-pre">' + esc(cf.content) + '</pre>')
+          : '<p class="muted small" style="margin-top:6px;">Path traversal (<code>..</code>), <code>.git/</code> internals, and secret files (<code>.env</code>, <code>*.keystore</code>, <code>*.pem</code>) are blocked by the server.</p>') +
+      '</div>' +
+    '</div>';
+}
+
+function flattenFiles(nodes, out = []) {
+  for (const n of nodes || []) {
+    if (n.type === "dir") flattenFiles(n.children, out);
+    else if (!n.blocked) out.push(n.path);
+  }
+  return out;
+}
+
+function renderAssistant() {
+  const allFiles = flattenFiles(state.files.tree);
+  if (!allFiles.includes(state.aiFile) && allFiles.length) state.aiFile = allFiles[0];
+  const ar = state.aiResult;
+  const dr = state.diagResult;
+  document.getElementById("view-assistant").innerHTML =
+    '<div class="banner-warn"><strong>Honest Engine Status:</strong> Running <code>LOCAL_STATIC_ANALYZER</code> (100% offline · ₹0 · zero API keys). External cloud LLM is <strong>NOT CONFIGURED</strong> — zero source code leaves your Mac!</div>' +
+    '<div class="two-col">' +
+      '<div class="card">' +
+        '<h3>1. Explain &amp; Security-Review a File</h3>' +
+        '<p class="muted small">Inspects real code read-only (never edits files silently).</p>' +
+        '<select class="field" id="ai-file-sel" style="margin:8px 0;">' +
+          allFiles.map((fp) => '<option value="' + esc(fp) + '"' + (fp === state.aiFile ? " selected" : "") + '>' + esc(fp) + '</option>').join("") +
+        '</select>' +
+        '<button class="btn primary" id="btn-ai-analyze">Analyze File Safely</button>' +
+        (ar ? (ar.error
+          ? '<div class="banner-warn" style="margin-top:10px;">' + esc(ar.error) + '</div>'
+          : '<div style="margin-top:12px;">' +
+              '<div class="muted tiny">' + esc(ar.engine) + '</div>' +
+              '<p class="small" style="margin:6px 0;">' + esc(ar.summary) + '</p>' +
+              (ar.symbols.length ? '<h3 style="margin-top:10px;">Detected Structure</h3>' + ar.symbols.map((sy) => '<div class="row"><code>' + esc(sy) + '</code></div>').join("") : '') +
+              '<h3 style="margin-top:10px;">Security &amp; Hygiene Findings</h3>' +
+              ar.findings.map((f) => '<div class="row"><div><strong>' + esc(f.issue) + '</strong>' + (f.fix ? '<div class="muted tiny">' + esc(f.fix) + '</div>' : '') + '</div><span class="badge ' + (f.severity === "ERROR" ? "b-err" : f.severity === "WARN" ? "b-warn" : "b-ok") + '">' + esc(f.severity) + '</span></div>').join("") +
+            '</div>') : '') +
+      '</div>' +
+      '<div class="card">' +
+        '<h3>2. Diagnose a Gradle / Kotlin / CI Error</h3>' +
+        '<p class="muted small">Paste any error line from GitHub Actions to get a plain-language fix.</p>' +
+        '<textarea class="field" id="diag-in" placeholder="e.g. Unresolved reference: NavHost  or  SDK location not found" style="margin:8px 0;">' + esc(state.diagInput) + '</textarea>' +
+        '<button class="btn primary" id="btn-diag-run">Diagnose Error</button>' +
+        (dr ? '<div style="margin-top:12px;">' + dr.hints.map((h) => '<div class="row"><div><strong>' + esc(h.title) + '</strong><div class="muted small">' + esc(h.cause) + '</div><div class="tiny" style="color:var(--ok);margin-top:3px;">Fix: ' + esc(h.fix) + '</div></div><span class="badge ' + (dr.matched ? "b-blue" : "b-muted") + '">' + (dr.matched ? "MATCH" : "GENERIC") + '</span></div>').join("") + '</div>' : '') +
+      '</div>' +
+    '</div>';
+}
+
+function renderGit() {
+  const g = state.git;
+  const emailWarn = g.emailIsPlaceholder
+    ? '<div class="banner-warn">Placeholder git email detected (<code>' + esc(g.email) + '</code>). Run <code>git config user.email "you@..."</code> inside BLACKBOX-WORKSPACE before your first real commit!</div>'
+    : "";
+  document.getElementById("view-git").innerHTML =
+    emailWarn +
+    '<div class="card" style="margin-bottom:14px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+        '<div><h3>GitHub Actions Cloud APK Build (No Local Install!)</h3>' +
+        '<p class="muted small">Workflow ready at <code>.github/workflows/android-build.yml</code> — builds on Ubuntu with Temurin JDK 17 + Android SDK 35 + Gradle 8.9, runs JUnit tests, and uploads <code>app-debug.apk</code> artifact!</p></div>' +
+        '<span class="badge b-blue">READY TO PUSH</span>' +
+      '</div>' +
+      '<pre class="code-pre" style="max-height:130px;">cd /Users/dikshantagarwal/Desktop/blackbox/BLACKBOX-WORKSPACE\ngit status\ngit add .\ngit commit -m "feat: Dev Studio P4, Kotlin Android scaffold &amp; GitHub Actions CI"\ngit push -u origin dev/studio-foundation</pre>' +
+    '</div>' +
+    '<div class="two-col">' +
+      '<div class="card"><h3>Repository Overview</h3>' +
+        '<div class="row"><span>Initialized</span><span class="badge ' + (g.isRepo ? "b-ok" : "b-warn") + '">' + (g.isRepo ? "YES" : "NO") + '</span></div>' +
+        '<div class="row"><span>Branch</span><code>' + esc(g.branch || "none") + '</code></div>' +
+        '<div class="row"><span>Remote origin</span><code class="tiny">' + esc(g.remote || "(none)") + '</code></div>' +
+        '<p class="muted small" style="margin-top:8px;">' + esc(g.safetyNote || "") + '</p>' +
+        '<h3 style="margin-top:14px;">Changed / Untracked Files (' + g.files.length + ')</h3>' +
+        (g.files.length ? g.files.map((f) => '<div class="row"><code>' + esc(f.path) + '</code><span class="badge b-blue">' + esc(f.status) + '</span></div>').join("") : '<p class="muted small">Working tree clean.</p>') +
+      '</div>' +
+      '<div class="card"><h3>Readable Diff</h3>' +
+        '<pre class="code-pre">' + esc((state.diff.staged || state.diff.unstaged) ? (state.diff.staged + "\n" + state.diff.unstaged).trim() : "(No tracked diffs yet — " + state.diff.note + ")") + '</pre>' +
+      '</div>' +
+    '</div>';
+}
+
+function renderRunner() {
+  document.getElementById("view-runner").innerHTML =
+    '<div class="cmd-grid">' +
+      state.cmds.commands.map((c) =>
+        '<div class="card"><h3>' + esc(c.label) + '</h3><p class="muted small" style="min-height:34px;">' + esc(c.desc) + '</p>' +
+        '<button class="btn primary" data-run="' + esc(c.id) + '" style="margin-top:8px;">Run Safe Command</button></div>'
+      ).join("") +
+    '</div>' +
+    '<div class="card"><h3>Terminal Log (Allowlisted Only)</h3>' +
+      '<pre class="code-pre" id="cmd-log">' + esc(
+        state.cmds.logs.length
+          ? state.cmds.logs.slice().reverse().map((l) => "[" + l.startedAt.slice(11, 19) + "] " + l.label + " (exit " + l.exitCode + ")\n$ " + l.cmd + "\n" + l.output + "\n").join("\n")
+          : "(No commands executed yet. Click any button above!)"
+      ) + '</pre></div>';
+}
+
+function renderTasks() {
+  document.getElementById("view-tasks").innerHTML =
+    '<div class="card"><h2>BLACKBOX Development Studio Roadmap</h2>' +
+    state.tasks.tasks.map((t) =>
+      '<div class="row"><div><strong>' + esc(t.phase) + ' · ' + esc(t.title) + '</strong><div class="muted small">' + esc(t.note) + '</div></div>' +
+      '<span class="badge ' + badgeCls(t.status) + '">' + esc(t.status) + '</span></div>'
+    ).join("") + '</div>';
+}
+
+function renderRoadmap() {
+  document.getElementById("view-roadmap").innerHTML =
+    '<div class="two-col">' +
+      '<div class="card"><h3>Android Gradle Builds (Phase 3 &amp; 7)</h3><span class="badge b-err">BLOCKED</span><p class="muted small" style="margin-top:6px;">Requires Java JDK 17/21 + Android Studio / Android SDK. Zero fake APKs generated.</p></div>' +
+      '<div class="card"><h3>AI Coding Assistant (Phase 4)</h3><span class="badge b-muted">NOT IMPLEMENTED</span><p class="muted small" style="margin-top:6px;">Will inspect project files, propose reviewable diffs &amp; explain Kotlin errors in plain language.</p></div>' +
+      '<div class="card"><h3>BLE Peripheral &amp; Mock Harness (Phase 6)</h3><span class="badge b-muted">NOT IMPLEMENTED</span><p class="muted small" style="margin-top:6px;">Will test provisional BLE UUIDs from <code>docs/ble-protocol/</code> against <code>blackbox-android/</code>.</p></div>' +
+      '<div class="card"><h3>Safe GitHub Push / PR Workflow (Phase 8)</h3><span class="badge b-muted">READ-ONLY IN P2</span><p class="muted small" style="margin-top:6px;">Commit, pull &amp; push on dev branches with mandatory diff review and approval.</p></div>' +
+    '</div>';
+}
+
+function renderAll() {
+  if (!state.env) return;
+  const [t, sub] = TITLES[state.view];
+  document.getElementById("view-title").textContent = t;
+  document.getElementById("view-sub").textContent = sub;
+  document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === state.view));
+  document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "view-" + state.view));
+  renderDashboard();
+  renderEnv();
+  renderFiles();
+  renderAssistant();
+  renderGit();
+  renderRunner();
+  renderTasks();
+  renderRoadmap();
+}
+
+document.addEventListener("click", async (e) => {
+  const nb = e.target.closest("[data-view]");
+  if (nb) { state.view = nb.dataset.view; renderAll(); return; }
+  const fl = e.target.closest("[data-file]");
+  if (fl) {
+    try { state.curFile = await api("/api/file?path=" + encodeURIComponent(fl.dataset.file)); }
+    catch (err) { state.curFile = { path: fl.dataset.file, error: err.message }; }
+    renderFiles();
+    return;
+  }
+  const rn = e.target.closest("[data-run]");
+  if (rn) {
+    rn.disabled = true;
+    rn.textContent = "Running…";
+    try { await api("/api/commands/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: rn.dataset.run }) }); }
+    catch (err) { alert(err.message); }
+    state.cmds = await api("/api/commands");
+    renderRunner();
+    return;
+  }
+  if (e.target.closest("#btn-ai-analyze")) {
+    const sel = document.getElementById("ai-file-sel");
+    state.aiFile = sel.value;
+    try { state.aiResult = await api("/api/assistant/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: state.aiFile }) }); }
+    catch (err) { state.aiResult = { error: err.message }; }
+    renderAssistant();
+    return;
+  }
+  if (e.target.closest("#btn-diag-run")) {
+    state.diagInput = document.getElementById("diag-in").value;
+    state.diagResult = await api("/api/assistant/diagnose", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ errorText: state.diagInput }) });
+    renderAssistant();
+  }
+});
+document.getElementById("btn-refresh").addEventListener("click", loadAll);
+
+loadAll().catch((err) => {
+  document.getElementById("view-dashboard").innerHTML = '<div class="banner-warn">Failed to load local API: ' + esc(err.message) + '</div>';
+});

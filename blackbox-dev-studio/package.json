@@ -1,0 +1,15 @@
+{
+  "name": "blackbox-dev-studio",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first macOS development studio for BLACKBOX native Android Kotlin app (zero dependencies, 127.0.0.1 only).",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "check": "node src/env-check.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

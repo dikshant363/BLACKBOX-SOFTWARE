@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLACKBOX Development Studio · Local Mac Workspace</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <div>
+        <strong>BLACKBOX Studio</strong>
+        <div class="muted small">Local Mac Tool · v0.2</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-btn active" data-view="dashboard">Dashboard</button>
+      <button class="nav-btn" data-view="env">Environment</button>
+      <button class="nav-btn" data-view="files">Workspace Files</button>
+      <button class="nav-btn" data-view="assistant">AI Assistant</button>
+      <button class="nav-btn" data-view="git">Git &amp; GitHub</button>
+      <button class="nav-btn" data-view="runner">Command Runner</button>
+      <button class="nav-btn" data-view="tasks">Tasks (Phases 0–9)</button>
+      <button class="nav-btn" data-view="roadmap">Upcoming Tools</button>
+    </nav>
+    <div class="side-foot">
+      <div class="pill-local">127.0.0.1 · LOCAL ONLY</div>
+      <div class="muted tiny">Mac tool ≠ Android app.<br>Zero auto-push · zero secrets logged.</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="view-title">Project Dashboard</h1>
+        <p class="muted small" id="view-sub">Live Mac diagnostics, safe workspace explorer &amp; GitHub status for BLACKBOX-SOFTWARE</p>
+      </div>
+      <button class="btn" id="btn-refresh">Refresh Live Data</button>
+    </header>
+
+    <section class="panel active" id="view-dashboard"></section>
+    <section class="panel" id="view-env"></section>
+    <section class="panel" id="view-files"></section>
+    <section class="panel" id="view-assistant"></section>
+    <section class="panel" id="view-git"></section>
+    <section class="panel" id="view-runner"></section>
+    <section class="panel" id="view-tasks"></section>
+    <section class="panel" id="view-roadmap"></section>
+  </main>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
