@@ -10,7 +10,7 @@ const TITLES = {
   roadmap: ["Upcoming Studio Modules", "Honest status for AI Assistant, BLE Sim & Android Gradle Builds"],
 };
 
-let state = { env: null, git: null, ci: null, diff: null, files: null, tasks: null, cmds: null, curFile: null, aiFile: "blackbox-android/app/src/main/java/com/blackbox/app/core/bluetooth/DeviceClient.kt", aiResult: null, diagInput: "", diagResult: null, view: "dashboard" };
+let state = { env: null, git: null, branches: null, ci: null, diff: null, files: null, tasks: null, cmds: null, curFile: null, gitActionMsg: "", aiFile: "blackbox-android/app/src/main/java/com/blackbox/app/core/bluetooth/DeviceClient.kt", aiResult: null, diagInput: "", diagResult: null, view: "dashboard" };
 
 function esc(s) {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -31,16 +31,17 @@ async function api(url, opts) {
 }
 
 async function loadAll() {
-  const [env, git, ci, diff, files, tasks, cmds] = await Promise.all([
+  const [env, git, branches, ci, diff, files, tasks, cmds] = await Promise.all([
     api("/api/env"),
     api("/api/git"),
+    api("/api/git/branches"),
     api("/api/ci"),
     api("/api/git/diff"),
     api("/api/files"),
     api("/api/tasks"),
     api("/api/commands"),
   ]);
-  Object.assign(state, { env, git, ci, diff, files, tasks, cmds });
+  Object.assign(state, { env, git, branches, ci, diff, files, tasks, cmds });
   renderAll();
 }
 
@@ -157,30 +158,49 @@ function renderAssistant() {
 
 function renderGit() {
   const g = state.git;
+  const brs = state.branches?.branches || [];
   const emailWarn = g.emailIsPlaceholder
     ? '<div class="banner-warn">Placeholder git email detected (<code>' + esc(g.email) + '</code>). Run <code>git config user.email "you@..."</code> inside BLACKBOX-WORKSPACE before your first real commit!</div>'
     : "";
+  const msgBanner = state.gitActionMsg
+    ? '<div class="card" style="margin-bottom:14px;border-color:var(--line-strong);"><div class="muted tiny">Last Safe Git Action</div><pre class="code-pre" style="max-height:110px;">' + esc(state.gitActionMsg) + '</pre></div>'
+    : "";
   document.getElementById("view-git").innerHTML =
     emailWarn +
+    msgBanner +
     '<div class="card" style="margin-bottom:14px;">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
-        '<div><h3>GitHub Actions Cloud APK Build (No Local Install!)</h3>' +
-        '<p class="muted small">Workflow ready at <code>.github/workflows/android-build.yml</code> — builds on Ubuntu with Temurin JDK 17 + Android SDK 35 + Gradle 8.9, runs JUnit tests, and uploads <code>app-debug.apk</code> artifact!</p></div>' +
-        '<span class="badge b-blue">READY TO PUSH</span>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+        '<div><h3>Safe GitHub Controls (No Force-Push · Protects main)</h3>' +
+        '<p class="muted small">' + esc(g.safetyNote || "") + '</p></div>' +
+        '<span class="badge b-ok">SAFE GUARDS ON</span>' +
       '</div>' +
-      '<pre class="code-pre" style="max-height:130px;">cd /Users/dikshantagarwal/Desktop/blackbox/BLACKBOX-WORKSPACE\ngit status\ngit add .\ngit commit -m "feat: Dev Studio P4, Kotlin Android scaffold &amp; GitHub Actions CI"\ngit push -u origin dev/studio-foundation</pre>' +
+      '<div class="two-col">' +
+        '<div><label class="muted tiny">Create Feature Branch (dev|feat|fix|docs|chore/&lt;name&gt;)</label>' +
+          '<div style="display:flex;gap:8px;margin-top:4px;"><input class="field" id="git-branch-in" placeholder="feat/my-feature"><button class="btn" id="btn-git-branch">Create</button></div>' +
+        '</div>' +
+        '<div><label class="muted tiny">Stage &amp; Commit Changed Files (Review diff first!)</label>' +
+          '<div style="display:flex;gap:8px;margin-top:4px;"><input class="field" id="git-commit-in" placeholder="feat: describe your change"><button class="btn primary" id="btn-git-commit">Commit</button></div>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +
+        '<button class="btn" id="btn-git-pull">Safe Pull (--ff-only)</button>' +
+        '<button class="btn primary" id="btn-git-push">Push Branch (No --force)</button>' +
+      '</div>' +
     '</div>' +
     '<div class="two-col">' +
       '<div class="card"><h3>Repository Overview</h3>' +
-        '<div class="row"><span>Initialized</span><span class="badge ' + (g.isRepo ? "b-ok" : "b-warn") + '">' + (g.isRepo ? "YES" : "NO") + '</span></div>' +
         '<div class="row"><span>Branch</span><code>' + esc(g.branch || "none") + '</code></div>' +
+        '<div class="row"><span>Git email</span><code class="tiny">' + esc(g.email || "unset") + '</code></div>' +
         '<div class="row"><span>Remote origin</span><code class="tiny">' + esc(g.remote || "(none)") + '</code></div>' +
-        '<p class="muted small" style="margin-top:8px;">' + esc(g.safetyNote || "") + '</p>' +
-        '<h3 style="margin-top:14px;">Changed / Untracked Files (' + g.files.length + ')</h3>' +
+        '<h3 style="margin-top:12px;">Branches (' + brs.length + ')</h3>' +
+        brs.map((b) => '<div class="row"><code>' + (b.current ? "● " : "") + esc(b.name) + '</code><span class="badge ' + (b.protected ? "b-warn" : b.current ? "b-ok" : "b-muted") + '">' + (b.protected ? "PROTECTED" : b.current ? "ACTIVE" : "BRANCH") + '</span></div>').join("") +
+        '<h3 style="margin-top:12px;">Changed / Untracked Files (' + g.files.length + ')</h3>' +
         (g.files.length ? g.files.map((f) => '<div class="row"><code>' + esc(f.path) + '</code><span class="badge b-blue">' + esc(f.status) + '</span></div>').join("") : '<p class="muted small">Working tree clean.</p>') +
       '</div>' +
-      '<div class="card"><h3>Readable Diff</h3>' +
-        '<pre class="code-pre">' + esc((state.diff.staged || state.diff.unstaged) ? (state.diff.staged + "\n" + state.diff.unstaged).trim() : "(No tracked diffs yet — " + state.diff.note + ")") + '</pre>' +
+      '<div class="card"><h3>Recent Commits</h3>' +
+        (g.log.length ? g.log.map((l) => '<div class="row"><code class="tiny">' + esc(l) + '</code></div>').join("") : '<p class="muted small">No commits yet.</p>') +
+        '<h3 style="margin-top:12px;">Readable Diff</h3>' +
+        '<pre class="code-pre">' + esc((state.diff.staged || state.diff.unstaged) ? (state.diff.staged + "\n" + state.diff.unstaged).trim() : "(No tracked diffs — " + state.diff.note + ")") + '</pre>' +
       '</div>' +
     '</div>';
 }
@@ -293,6 +313,31 @@ document.addEventListener("click", async (e) => {
     state.diagInput = document.getElementById("diag-in").value;
     state.diagResult = await api("/api/assistant/diagnose", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ errorText: state.diagInput }) });
     renderAssistant();
+    return;
+  }
+  if (e.target.closest("#btn-git-branch")) {
+    const name = document.getElementById("git-branch-in").value.trim();
+    try { const r = await api("/api/git/branch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) }); state.gitActionMsg = r.output; await loadAll(); }
+    catch (err) { state.gitActionMsg = "BLOCKED: " + err.message; renderGit(); }
+    return;
+  }
+  if (e.target.closest("#btn-git-commit")) {
+    const msg = document.getElementById("git-commit-in").value.trim();
+    if (!confirm("Stage ALL reviewed changes and commit with:\n\n" + msg)) return;
+    try { const r = await api("/api/git/commit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: msg, confirm: true }) }); state.gitActionMsg = r.output; await loadAll(); }
+    catch (err) { state.gitActionMsg = "BLOCKED: " + err.message; renderGit(); }
+    return;
+  }
+  if (e.target.closest("#btn-git-pull")) {
+    if (!confirm("Run safe fast-forward pull (git pull --ff-only)?")) return;
+    try { const r = await api("/api/git/pull", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: true }) }); state.gitActionMsg = r.output; await loadAll(); }
+    catch (err) { state.gitActionMsg = "BLOCKED: " + err.message; renderGit(); }
+    return;
+  }
+  if (e.target.closest("#btn-git-push")) {
+    if (!confirm("Push current branch '" + (state.git?.branch || "") + "' to origin (NO --force)?")) return;
+    try { const r = await api("/api/git/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: true }) }); state.gitActionMsg = r.output; await loadAll(); }
+    catch (err) { state.gitActionMsg = "BLOCKED: " + err.message; renderGit(); }
   }
 });
 document.getElementById("btn-refresh").addEventListener("click", loadAll);

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { safeResolve, isSecretPath, readWorkspaceFile } from "../src/fs-ops.mjs";
 import { runAllowlistedCommand } from "../src/command-runner.mjs";
 import { inspectEnvironment } from "../src/env-check.mjs";
-import { getGitOverview } from "../src/git-ops.mjs";
+import { getGitOverview, isValidFeatureBranch, isProtectedBranch, commitSafe, pushSafe } from "../src/git-ops.mjs";
 import { createStudioServer } from "../src/server.mjs";
 import { explainAndReviewCode, diagnoseBuildError } from "../src/assistant.mjs";
 import { existsSync, readFileSync } from "node:fs";
@@ -83,6 +83,17 @@ test("AI assistant explains Kotlin, flags secrets, and diagnoses Java/SDK errors
   const diag = diagnoseBuildError("Unsupported class file major version 71 (Java 27)");
   assert.equal(diag.matched, true);
   assert.ok(diag.hints.some((h) => /JDK 17|Java/i.test(h.title)));
+});
+
+test("Git workflow guards block protected branches, invalid names & unconfirmed writes", async () => {
+  assert.equal(isValidFeatureBranch("feat/ble-scan"), true);
+  assert.equal(isValidFeatureBranch("dev/studio-v2"), true);
+  assert.equal(isValidFeatureBranch("main"), false);
+  assert.equal(isValidFeatureBranch("feat/bad;rm -rf"), false);
+  assert.equal(isProtectedBranch("main"), true);
+  assert.equal(isProtectedBranch("dev/studio-foundation"), false);
+  await assert.rejects(() => commitSafe(WORKSPACE_ROOT, "test commit", false), /confirmation/i);
+  await assert.rejects(() => pushSafe(WORKSPACE_ROOT, false), /confirmation/i);
 });
 
 test("GitHub Actions Android CI workflow exists with test, lint, APK & unsigned AAB", () => {

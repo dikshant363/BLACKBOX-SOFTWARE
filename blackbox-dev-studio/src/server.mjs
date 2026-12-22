@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspectEnvironment } from "./env-check.mjs";
 import { listWorkspaceTree, readWorkspaceFile } from "./fs-ops.mjs";
-import { getGitOverview, getGitDiff } from "./git-ops.mjs";
+import { getGitOverview, getGitDiff, getGitBranches, createFeatureBranch, commitSafe, pullSafe, pushSafe } from "./git-ops.mjs";
 import { ALLOWED_COMMANDS, getLogs, runAllowlistedCommand } from "./command-runner.mjs";
 import { analyzeWorkspaceFile, diagnoseBuildError } from "./assistant.mjs";
 import { getCloudCiRuns } from "./ci-ops.mjs";
@@ -24,8 +24,8 @@ const TASKS = [
   { phase: "Phase 5", title: "Android Screens & Repository Layer", status: "DONE", note: "RecordingDetail (Play/Transcript/Summary/GPS), Emergency log, filters, rename/delete dialogs & 9 JUnit4 tests" },
   { phase: "Phase 6", title: "BLE Protocol & Mock Peripheral", status: "DONE", note: "Provisional v0.1.0 UUIDs, chunk resume, dup guard, SHA-256 E402, MockBlePeripheral & 6 new JUnit4 tests" },
   { phase: "Phase 7", title: "Cloud Build & Test Automation", status: "DONE", note: "GitHub Actions runs JUnit4 + Android Lint + Debug APK + Unsigned Release AAB + live Studio CI viewer!" },
-  { phase: "Phase 8", title: "Safe GitHub Commit/Push Workflow", status: "NEXT", note: "dev/studio-foundation live on GitHub; add Studio UI CI status & PR helpers" },
-  { phase: "Phase 9", title: "Final Quality & Release Prep", status: "PENDING", note: "Separate verification of Mac tool & native Android app" },
+  { phase: "Phase 8", title: "Safe GitHub Workflow Controls", status: "DONE", note: "Branch creation, ff-only pull, guarded commit & no-force push + GITHUB_WORKFLOW.md" },
+  { phase: "Phase 9", title: "Final Quality & Release Prep", status: "NEXT", note: "CHANGELOG, TESTING_GUIDE, ARCHITECTURE & full audit" },
 ];
 
 const MIME = {
@@ -85,6 +85,25 @@ export function createStudioServer(workspaceRoot = WORKSPACE_ROOT) {
       }
       if (req.method === "GET" && p === "/api/git/diff") {
         return sendJson(res, 200, await getGitDiff(workspaceRoot));
+      }
+      if (req.method === "GET" && p === "/api/git/branches") {
+        return sendJson(res, 200, await getGitBranches(workspaceRoot));
+      }
+      if (req.method === "POST" && p === "/api/git/branch") {
+        const { name } = await readJsonBody(req);
+        return sendJson(res, 200, await createFeatureBranch(workspaceRoot, name));
+      }
+      if (req.method === "POST" && p === "/api/git/commit") {
+        const { message, confirm } = await readJsonBody(req);
+        return sendJson(res, 200, await commitSafe(workspaceRoot, message, confirm));
+      }
+      if (req.method === "POST" && p === "/api/git/pull") {
+        const { confirm } = await readJsonBody(req);
+        return sendJson(res, 200, await pullSafe(workspaceRoot, confirm));
+      }
+      if (req.method === "POST" && p === "/api/git/push") {
+        const { confirm } = await readJsonBody(req);
+        return sendJson(res, 200, await pushSafe(workspaceRoot, confirm));
       }
       if (req.method === "GET" && p === "/api/ci") {
         return sendJson(res, 200, await getCloudCiRuns(8));
