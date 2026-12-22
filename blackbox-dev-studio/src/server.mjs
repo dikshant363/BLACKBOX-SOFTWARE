@@ -25,7 +25,7 @@ const TASKS = [
   { phase: "Phase 6", title: "BLE Protocol & Mock Peripheral", status: "DONE", note: "Provisional v0.1.0 UUIDs, chunk resume, dup guard, SHA-256 E402, MockBlePeripheral & 6 new JUnit4 tests" },
   { phase: "Phase 7", title: "Cloud Build & Test Automation", status: "DONE", note: "GitHub Actions runs JUnit4 + Android Lint + Debug APK + Unsigned Release AAB + live Studio CI viewer!" },
   { phase: "Phase 8", title: "Safe GitHub Workflow Controls", status: "DONE", note: "Branch creation, ff-only pull, guarded commit & no-force push + GITHUB_WORKFLOW.md" },
-  { phase: "Phase 9", title: "Final Quality & Release Prep", status: "NEXT", note: "CHANGELOG, TESTING_GUIDE, ARCHITECTURE & full audit" },
+  { phase: "Phase 9", title: "Final Quality & Release Prep", status: "DONE", note: "ARCHITECTURE, TESTING_GUIDE, CHANGELOG, Studio v1.0.0-alpha & final audit complete!" },
 ];
 
 const MIME = {
@@ -75,7 +75,7 @@ export function createStudioServer(workspaceRoot = WORKSPACE_ROOT) {
 
     try {
       if (req.method === "GET" && p === "/api/health") {
-        return sendJson(res, 200, { ok: true, studio: "blackbox-dev-studio", version: "0.2.0", workspaceRoot });
+        return sendJson(res, 200, { ok: true, studio: "blackbox-dev-studio", version: "1.0.0-alpha", workspaceRoot });
       }
       if (req.method === "GET" && p === "/api/env") {
         return sendJson(res, 200, await inspectEnvironment());
@@ -163,7 +163,7 @@ export function createStudioServer(workspaceRoot = WORKSPACE_ROOT) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const server = createStudioServer();
   server.listen(PORT, "127.0.0.1", () => {
-    console.log(`BLACKBOX Development Studio v0.2.0 listening strictly on http://127.0.0.1:${PORT}`);
+    console.log(`BLACKBOX Development Studio v1.0.0-alpha listening strictly on http://127.0.0.1:${PORT}`);
     console.log(`Workspace root: ${WORKSPACE_ROOT}`);
     console.log("Safety: Read-only git, allowlisted commands only, zero external dependencies.");
   });

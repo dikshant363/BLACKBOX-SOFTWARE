@@ -1,6 +1,6 @@
 {
   "name": "blackbox-dev-studio",
-  "version": "0.2.0",
+  "version": "1.0.0-alpha",
   "private": true,
   "type": "module",
   "description": "Local-first macOS development studio for BLACKBOX native Android Kotlin app (zero dependencies, 127.0.0.1 only).",

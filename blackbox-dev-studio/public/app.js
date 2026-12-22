@@ -3,7 +3,7 @@ const TITLES = {
   env: ["Environment Diagnostics", "Real live checks — zero hardcoded results or automatic installs"],
   files: ["Workspace Files", "Strictly sandboxed inside BLACKBOX-WORKSPACE (secrets & .git blocked)"],
   assistant: ["AI Development Assistant", "Offline local code explainer, security scanner & build-error diagnoser (External LLM: NOT CONFIGURED)"],
-  git: ["Git & GitHub Status", "Read-only inspection + GitHub Actions cloud APK CI guide"],
+  git: ["Git & GitHub Status", "Guarded branch, diff, commit, --ff-only pull & no-force push (protects main)"],
   ci: ["Cloud Builds (GitHub Actions)", "Live run history, JUnit tests, Lint, Debug APK & Unsigned Release AAB"],
   runner: ["Safe Command Runner", "Strictly allowlisted local commands only — arbitrary shell injection blocked"],
   tasks: ["Development Tasks", "Add-On Master Prompt Phases 0–9 tracker"],
@@ -256,10 +256,12 @@ function renderTasks() {
 function renderRoadmap() {
   document.getElementById("view-roadmap").innerHTML =
     '<div class="two-col">' +
-      '<div class="card"><h3>Android Gradle Builds (Phase 3 &amp; 7)</h3><span class="badge b-err">BLOCKED</span><p class="muted small" style="margin-top:6px;">Requires Java JDK 17/21 + Android Studio / Android SDK. Zero fake APKs generated.</p></div>' +
-      '<div class="card"><h3>AI Coding Assistant (Phase 4)</h3><span class="badge b-muted">NOT IMPLEMENTED</span><p class="muted small" style="margin-top:6px;">Will inspect project files, propose reviewable diffs &amp; explain Kotlin errors in plain language.</p></div>' +
-      '<div class="card"><h3>BLE Peripheral &amp; Mock Harness (Phase 6)</h3><span class="badge b-muted">NOT IMPLEMENTED</span><p class="muted small" style="margin-top:6px;">Will test provisional BLE UUIDs from <code>docs/ble-protocol/</code> against <code>blackbox-android/</code>.</p></div>' +
-      '<div class="card"><h3>Safe GitHub Push / PR Workflow (Phase 8)</h3><span class="badge b-muted">READ-ONLY IN P2</span><p class="muted small" style="margin-top:6px;">Commit, pull &amp; push on dev branches with mandatory diff review and approval.</p></div>' +
+      '<div class="card"><h3>Cloud Android CI (GitHub Actions)</h3><span class="badge b-ok">LIVE · GREEN</span><p class="muted small" style="margin-top:6px;">Builds JUnit4 (15 tests), Android Lint, Debug APK &amp; Unsigned Release AAB with zero local installs! Latest verified run: <code>#51032029389</code>.</p></div>' +
+      '<div class="card"><h3>AI Coding Assistant</h3><span class="badge b-ok">OFFLINE LIVE</span><p class="muted small" style="margin-top:6px;">Offline code explainer, secret/hygiene scanner &amp; build-error diagnoser active. External cloud LLM: <strong>NOT CONFIGURED</strong>.</p></div>' +
+      '<div class="card"><h3>BLE Protocol &amp; Mock Harness</h3><span class="badge b-blue">SIMULATED LIVE</span><p class="muted small" style="margin-top:6px;">Provisional <code>v0.1.0</code> UUIDs, chunk resume &amp; SHA-256 <code>E402</code> verified in unit tests. Real physical BLE hardware: <strong>NOT TESTED</strong>.</p></div>' +
+      '<div class="card"><h3>Safe GitHub Workflow</h3><span class="badge b-ok">LIVE</span><p class="muted small" style="margin-top:6px;">Protected <code>main</code>, secret check, confirmation gate, <code>--ff-only</code> pull &amp; no-force push active.</p></div>' +
+      '<div class="card"><h3>Room SQLite &amp; Media3 Audio</h3><span class="badge b-muted">FUTURE</span><p class="muted small" style="margin-top:6px;">Repository/scrubber contracts ready; wire real SQLite &amp; audio engine when hardware arrives.</p></div>' +
+      '<div class="card"><h3>Release Signing &amp; Play Store</h3><span class="badge b-warn">UNSIGNED</span><p class="muted small" style="margin-top:6px;">CI produces unsigned AAB. Add keystore ONLY via GitHub Secrets when ready for release.</p></div>' +
     '</div>';
 }
 
