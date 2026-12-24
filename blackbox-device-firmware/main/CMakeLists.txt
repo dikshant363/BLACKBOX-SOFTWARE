@@ -4,6 +4,7 @@ idf_component_register(
         "wav_format.c"
         "battery_math.c"
         "recorder_sm.c"
+        "gps_nmea.c"
     INCLUDE_DIRS "."
     REQUIRES
         driver
