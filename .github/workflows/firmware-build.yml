@@ -1,0 +1,64 @@
+name: ESP32-S3 Firmware Build & Unit Tests (BLACKBOX)
+
+on:
+  push:
+    branches: [ main, "dev/**" ]
+    paths:
+      - "blackbox-device-firmware/**"
+      - ".github/workflows/firmware-build.yml"
+  pull_request:
+    branches: [ main ]
+    paths:
+      - "blackbox-device-firmware/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-unit-tests:
+    name: Host C Core Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: blackbox-device-firmware
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile & run pure-C core tests
+        run: |
+          gcc -Wall -Wextra -Werror -std=c11 -Imain \
+            main/wav_format.c main/battery_math.c main/recorder_sm.c tests/test_core.c \
+            -o /tmp/bb_fw_tests
+          /tmp/bb_fw_tests
+
+  esp32s3-build:
+    name: ESP-IDF v5.3.2 Build (esp32s3)
+    needs: host-unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build ESP32-S3 firmware with ESP-IDF
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.3.2
+          target: esp32s3
+          path: blackbox-device-firmware
+          command: idf.py build
+
+      - name: Upload ESP32-S3 firmware binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: blackbox-esp32s3-firmware
+          path: |
+            blackbox-device-firmware/build/bootloader/bootloader.bin
+            blackbox-device-firmware/build/partition_table/partition-table.bin
+            blackbox-device-firmware/build/blackbox_device_firmware.bin
+          retention-days: 30
